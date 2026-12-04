@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EACH Dashboard</title>
+<style>
+  :root{--ink:#14161a;--muted:#6b7280;--line:#e6e7ea;--bg:#f7f7f5;--card:#fff;--green:#1f9d55;--yellow:#d4a017;--red:#d64545;--blue:#2f5bd3;--soft:#eef1f8}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 28px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+  h1{font-size:20px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13px}
+  select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  main{max-width:1240px;margin:0 auto;padding:24px 28px 60px;display:grid;gap:20px}
+  .row{display:grid;gap:20px}
+  .r3{grid-template-columns:repeat(3,1fr)} .r2{grid-template-columns:1.4fr 1fr} .r2e{grid-template-columns:1fr 1fr}
+  @media(max-width:900px){.r3,.r2,.r2e{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h2{font-size:14px;margin:0 0 2px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  .big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:6px 0 2px}
+  .why{color:var(--muted);font-size:12.5px;margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .pending{color:var(--muted);font-style:italic}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--blue);margin-left:6px;vertical-align:middle;text-transform:none;letter-spacing:0}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .g{background:var(--green)} .y{background:var(--yellow)} .r{background:var(--red)} .n{background:#c9ccd2}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  .bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#f0f1f3;min-width:120px}
+  .bar span{display:block;height:100%}
+  .timeline{display:flex;gap:4px;margin-top:10px}
+  .cyc{flex:1;min-width:0;border-radius:8px;padding:8px 6px;font-size:11.5px;background:#f0f1f3;color:var(--muted);text-align:center}
+  .cyc.closed{background:#e3e6ec;color:#4b5563} .cyc.now{background:var(--ink);color:#fff}
+  .cyc b{display:block;font-size:13px}
+  .goal{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .goal:last-child{border-bottom:0}
+  .st{font-size:12px;padding:2px 8px;border-radius:99px;white-space:nowrap;flex-shrink:0;align-self:flex-start}
+  .st.done{background:#e3f4ea;color:var(--green)} .st.in_progress{background:#e8eefc;color:var(--blue)} .st.planned{background:#f0f1f3;color:var(--muted)}
+  .st.not_done{background:#fbe7e7;color:var(--red)} .st.carried_over{background:#fbf3dc;color:#9a7410}
+  .diamond{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media(max-width:900px){.diamond{grid-template-columns:1fr 1fr}}
+  .dm{border:1px solid var(--line);border-radius:10px;padding:10px}
+  .dm b{display:block;font-size:13px} .dm small{color:var(--muted)}
+  #err{display:none;background:#fbe7e7;color:var(--red);padding:14px 18px;border-radius:12px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>EACH Dashboard</h1><div class="sub" id="fresh">Loading…</div></div>
+  <label class="sub">Team&nbsp; <select id="team"><option value="">All teams</option></select></label>
+</header>
+<main>
+  <div id="err"></div>
+
+  <!-- 1. The company at a glance (general) -->
+  <div class="row r3">
+    <div class="card"><h2>Customer visits <span class="tag">Notion</span></h2><div class="big pending" id="kCV">—</div><div class="sub">Post motorolas uploaded, this cycle</div>
+      <div class="why">Why: customer contact is the LEINN learning engine; it tells us if each team is out of the building.</div></div>
+    <div class="card"><h2>Revenue <span class="tag">Notion</span></h2><div class="big pending" id="kRev">—</div><div class="sub">Invoiced by the company, excl. VAT</div>
+      <div class="why">Why: Turnover is the first Diamond indicator (€15,000 per person over 4 years).</div></div>
+    <div class="card"><h2>Billable time <span class="tag">Sundial</span></h2><div class="big pending" id="kHours">—</div><div class="sub">Hours tracked on projects, this cycle</div>
+      <div class="why">Why: without hours there is no real cost per hour, and the Diamond asks for it.</div></div>
+  </div>
+
+  <!-- 2. Where every team stands (TLT view) -->
+  <div class="row r2">
+    <div class="card"><h2>Teams and their cards <span class="tag">Objectives board</span></h2>
+      <table id="teams"><thead><tr><th>Team</th><th>Stage</th><th>Card</th><th>Last review votes</th><th>Goals this cycle</th></tr></thead><tbody></tbody></table>
+      <div class="why">Read it: the card is the TLT verdict at the last review; the streak says for how many reviews in a row. A team with goals set but none done halfway through the cycle needs help before the next review.</div></div>
+    <div class="card"><h2>Upcoming goals <span class="tag">Objectives board</span></h2><div id="goals"></div>
+      <div class="why">The goals of the cycle in progress, by owner. Carried over means it was not done last cycle and moved on.</div></div>
+  </div>
+
+  <!-- 3. TLT calendar -->
+  <div class="card"><h2>TLT calendar of reviews <span class="tag">Objectives board</span></h2><div class="timeline" id="cycles"></div>
+    <div class="why">Each block is a cycle, from one project review to the next. Dark: in progress. Grey: closed.</div></div>
+
+  <!-- 4. Goal delivery by cycle -->
+  <div class="card"><h2>Goal delivery by team and cycle <span class="tag">Objectives board</span></h2>
+    <table id="delivery"><thead><tr><th>Team</th><th>Cycle</th><th>Delivery</th><th>Done / set</th></tr></thead><tbody></tbody></table>
+    <div class="why">Green done, amber carried over or in progress, red not done. It shows who turns goals into results and who over-promises.</div></div>
+
+  <!-- 5. Money -->
+  <div class="row r2e">
+    <div class="card"><h2>Money in the bank <span class="tag">Arnau's app</span></h2><div class="big pending" id="kBank">—</div>
+      <div class="sub">Runway: red if it would not last a year with no income</div>
+      <div class="why">Filters by project, person and team when the source is connected.</div></div>
+    <div class="card"><h2>Cashflow <span class="tag">Arnau's app</span></h2><div class="pending" id="cash">Connecting…</div>
+      <div class="why">Money in and out by month, against the zero line.</div></div>
+  </div>
+
+  <!-- 6. Falkon Diamond (Finance deliverable) -->
+  <div class="card"><h2>Falkon Diamond</h2>
+    <div class="diamond">
+      <div class="dm"><b>Turnover</b><small>Goal: €15,000 per person in 4 years</small><div class="pending" id="dT">—</div></div>
+      <div class="dm"><b>Profit</b><small>Goal: €6,000 per person in 4 years</small><div class="pending" id="dP">—</div></div>
+      <div class="dm"><b>Cost per hour</b><small>Goal: close to the market hourly price by year 4</small><div class="pending" id="dH">—</div></div>
+      <div class="dm"><b>Financing &amp; investment</b><small>Goal: €40,000 or 30% of project budget</small><div class="pending" id="dF">—</div></div>
+      <div class="dm"><b>Break-even</b><small>Goal: break-even incl. salaries by year 4</small><div class="pending" id="dB">—</div></div>
+    </div>
+    <div class="why">The five economic-financial indicators of the LEINN MTA model, with progress towards each checkpoint. They fill in as Notion, Sundial and the money app are connected.</div></div>
+
+  <!-- 7. Learning (specific, per person) -->
+  <div class="row r2e">
+    <div class="card"><h2>Learning points + customer visits: are you on track? <span class="tag">Notion</span></h2><div class="pending">Connecting…</div>
+      <div class="why">Per person, against the cohort checkpoints.</div></div>
+    <div class="card"><h2>Books read by the team lately <span class="tag">Notion</span></h2><div class="pending">Connecting…</div>
+      <div class="why">From each person's Learning Points table.</div></div>
+  </div>
+</main>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycby16VzSsPraxacCdoPy7yUb8YZpO20z7Y-rTzkN59SHrw2kgNuXNNAHL1Yud1RRFL942Q/exec';
+const k = new URLSearchParams(location.hash.slice(1)).get('k') || localStorage.getItem('eachK');
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cardDot = c => `<span class="dot ${c==='green'?'g':c==='yellow'?'y':c==='red'?'r':'n'}"></span>${c ? c : 'archived'}`;
+let D = null;
+
+function render() {
+  const o = D.fuentes.objetivos || {};
+  if (o.error) { $('#err').style.display='block'; $('#err').textContent = 'Objectives board: ' + o.error; return; }
+  const team = $('#team').value;
+  const teams = (o.teams||[]).filter(t => !t.archived && (!team || t.team===team));
+  const now = (o.cycles||[]).find(c => c.status==='in_progress');
+  const lastVotes = {}; (o.votes||[]).forEach(v => { if (!lastVotes[v.team] || v.cycle > lastVotes[v.team].cycle) lastVotes[v.team] = v; });
+
+  $('#teams tbody').innerHTML = teams.map(t => {
+    const v = lastVotes[t.team];
+    const vb = v ? `<div class="bar" title="${v.green} green, ${v.yellow} yellow, ${v.red} red"><span class="g" style="width:${100*v.green/v.total}%"></span><span class="y" style="width:${100*v.yellow/v.total}%"></span><span class="r" style="width:${100*v.red/v.total}%"></span></div>` : '<span class="sub">no review yet</span>';
+    return `<tr><td><b>${esc(t.team)}</b><div class="sub">${esc(t.members)}</div></td><td>${esc(t.stage)}</td><td>${cardDot(t.currentCard)}${t.currentCardStreak>1?` <span class="sub">×${t.currentCardStreak}</span>`:''}</td><td>${vb}</td><td>${t.doneThisCycle} / ${t.objectivesThisCycle}</td></tr>`;
+  }).join('');
+
+  const goals = (o.objectives||[]).filter(g => now && g.cycle===now.cycle && (!team || g.team===team));
+  $('#goals').innerHTML = goals.length ? goals.map(g => `<div class="goal"><div><b>${esc(g.objective)}</b><div class="sub">${esc(g.team)} · ${esc(g.owner)}${g.carriedFromEarlierCycle?' · carried over':''}</div></div><span class="st ${g.status}">${g.status.replace('_',' ')}</span></div>`).join('') : '<div class="sub">No goals set for this cycle yet.</div>';
+
+  $('#cycles').innerHTML = (o.cycles||[]).map(c => `<div class="cyc ${c.status==='closed'?'closed':c.status==='in_progress'?'now':''}" title="${c.from} → ${c.to||'end'}"><b>${c.cycle}</b>${(c.from||'').slice(5)}</div>`).join('');
+
+  const rows = {};
+  (o.objectives||[]).filter(g => !team || g.team===team).forEach(g => { const key = g.team+'|'+g.cycle; (rows[key] = rows[key] || {team:g.team, cycle:g.cycle, s:{}}).s[g.status] = (rows[key].s[g.status]||0)+1; });
+  $('#delivery tbody').innerHTML = Object.values(rows).sort((a,b)=>a.team.localeCompare(b.team)||a.cycle-b.cycle).map(r => {
+    const n = Object.values(r.s).reduce((a,b)=>a+b,0), d = r.s.done||0, m = (r.s.carried_over||0)+(r.s.in_progress||0)+(r.s.planned||0), x = r.s.not_done||0;
+    return `<tr><td>${esc(r.team)}</td><td>${r.cycle}</td><td><div class="bar"><span class="g" style="width:${100*d/n}%"></span><span class="y" style="width:${100*m/n}%"></span><span class="r" style="width:${100*x/n}%"></span></div></td><td>${d} / ${n}</td></tr>`;
+  }).join('');
+
+  $('#fresh').textContent = 'Live data · ' + new Date(D.generado).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short'}) + (now ? ` · cycle ${now.cycle} in progress (${now.from} → ${now.to})` : '');
+}
+
+async function load() {
+  if (window.__DEMO__) { D = window.__DEMO__; }
+  else {
+    if (!k) { $('#err').style.display='block'; $('#err').textContent = 'Open the dashboard with your access link.'; return; }
+    localStorage.setItem('eachK', k);
+    D = await (await fetch(API + '?k=' + encodeURIComponent(k))).json();
+    if (D.error) { $('#err').style.display='block'; $('#err').textContent = 'Access denied: ask Jesús for the link.'; return; }
+  }
+  const names = [...new Set(((D.fuentes.objetivos||{}).teams||[]).filter(t=>!t.archived).map(t=>t.team))];
+  $('#team').innerHTML = '<option value="">All teams</option>' + names.map(n=>`<option>${esc(n)}</option>`).join('');
+  $('#team').onchange = render;
+  render();
+}
+load().catch(e => { $('#err').style.display='block'; $('#err').textContent = 'Could not load: ' + e; });
+</script>
+</body>
+</html>
