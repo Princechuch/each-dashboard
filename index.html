@@ -58,7 +58,7 @@
   <div class="row r3">
     <div class="card"><h2>Customer visits <span class="tag">Notion</span></h2><div class="big pending" id="kCV">—</div><div class="sub">Post motorolas uploaded, this cycle</div>
       <div class="why">Why: customer contact is the LEINN learning engine; it tells us if each team is out of the building.</div></div>
-    <div class="card"><h2>Revenue <span class="tag">Notion</span></h2><div class="big pending" id="kRev">—</div><div class="sub">Invoiced by the company, excl. VAT</div>
+    <div class="card"><h2>Revenue <span class="tag">EACH Bank</span></h2><div class="big pending" id="kRev">—</div><div class="sub">Invoiced by the company, excl. VAT</div>
       <div class="why">Why: Turnover is the first Diamond indicator (€15,000 per person over 4 years).</div></div>
     <div class="card"><h2>Billable time <span class="tag">Sundial</span></h2><div class="big pending" id="kHours">—</div><div class="sub">Hours tracked on projects, this cycle</div>
       <div class="why">Why: without hours there is no real cost per hour, and the Diamond asks for it.</div></div>
@@ -84,11 +84,21 @@
 
   <!-- 5. Money -->
   <div class="row r2e">
-    <div class="card"><h2>Money in the bank <span class="tag">Arnau's app</span></h2><div class="big pending" id="kBank">—</div>
+    <div class="card"><h2>Money in the bank <span class="tag">EACH Bank</span></h2><div class="big pending" id="kBank">—</div>
       <div class="sub">Runway: red if it would not last a year with no income</div>
-      <div class="why">Filters by project, person and team when the source is connected.</div></div>
-    <div class="card"><h2>Cashflow <span class="tag">Arnau's app</span></h2><div class="pending" id="cash">Connecting…</div>
+      <div class="why">The money in the account split into layers: what is free to use, what is already promised to expenses and the VAT we owe.</div></div>
+    <div class="card"><h2>Cashflow <span class="tag">EACH Bank</span></h2><div class="pending" id="cash">Connecting…</div>
       <div class="why">Money in and out by month, against the zero line.</div></div>
+  </div>
+
+  <!-- 5b. Projects (project level) -->
+  <div class="row r2e">
+    <div class="card"><h2>Revenue and profit by project <span class="tag">EACH Bank</span></h2>
+      <table id="proj"><thead><tr><th>Project</th><th>Collected</th><th>Profit</th><th></th></tr></thead><tbody><tr><td class="pending" colspan="4">Connecting…</td></tr></tbody></table>
+      <div class="why">Profit = collected without VAT minus the project's costs. It shows which projects pay for the company and which ones cost money.</div></div>
+    <div class="card"><h2>Billable hours by person <span class="tag">Sundial</span></h2>
+      <table id="ppl"><thead><tr><th>Person</th><th>Billable</th><th>Total</th><th>Top project</th></tr></thead><tbody><tr><td class="pending" colspan="4">Connecting…</td></tr></tbody></table>
+      <div class="why">This cycle. Billable hours are the base of the real cost per hour; the gap between total and billable is time we are not charging for.</div></div>
   </div>
 
   <!-- 6. Falkon Diamond (Finance deliverable) -->
@@ -100,7 +110,7 @@
       <div class="dm"><b>Financing &amp; investment</b><small>Goal: €40,000 or 30% of project budget</small><div class="pending" id="dF">—</div></div>
       <div class="dm"><b>Break-even</b><small>Goal: break-even incl. salaries by year 4</small><div class="pending" id="dB">—</div></div>
     </div>
-    <div class="why">The five economic-financial indicators of the LEINN MTA model, with progress towards each checkpoint. They fill in as Notion, Sundial and the money app are connected.</div></div>
+    <div class="why">The five economic-financial indicators of the LEINN MTA model, with progress towards each checkpoint. Company figures from EACH Bank and Sundial; per person = company figure divided by the active members of the bank.</div></div>
 
   <!-- 7. Learning (specific, per person) -->
   <div class="row r2e">
@@ -144,7 +154,50 @@ function render() {
     return `<tr><td>${esc(r.team)}</td><td>${r.cycle}</td><td><div class="bar"><span class="g" style="width:${100*d/n}%"></span><span class="y" style="width:${100*m/n}%"></span><span class="r" style="width:${100*x/n}%"></span></div></td><td>${d} / ${n}</td></tr>`;
   }).join('');
 
+  renderMoney(now);
   $('#fresh').textContent = 'Live data · ' + new Date(D.generado).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short'}) + (now ? ` · cycle ${now.cycle} in progress (${now.from} → ${now.to})` : '');
+}
+
+const eur = c => (c/100).toLocaleString('en-GB',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const setBig = (id, txt) => { const e=$(id); e.textContent=txt; e.classList.remove('pending'); };
+function renderMoney(now) {
+  const b = D.fuentes.banco || {}, s = D.fuentes.sundial || {};
+  const team = $('#team').value;
+  if (b.error) { $('#kRev').textContent='!'; $('#kRev').title=b.error; }
+  else if (b.capas) {
+    setBig('#kRev', eur(b.ingresos)); $('#kRev').nextElementSibling.textContent = eur(b.ingresosSinIva)+' without VAT · '+eur(b.porCobrar)+' still to collect';
+    setBig('#kBank', eur(b.capas.bank||0));
+    const names = {company_available:'Available', expense_committed:'Committed to expenses', vat:'VAT to pay', project_pool:'Project pool', credit_unspent:'Unspent credit'};
+    $('#kBank').nextElementSibling.innerHTML = Object.entries(names).filter(([k])=>b.capas[k]).map(([k,n])=>`${n}: <b>${eur(b.capas[k])}</b>`).join(' · ') || '';
+    const months = Object.keys(b.porMes).filter(Boolean).sort(), max = Math.max(1,...months.map(m=>Math.max(b.porMes[m].entra,b.porMes[m].sale)));
+    $('#cash').classList.remove('pending');
+    $('#cash').innerHTML = `<div style="display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:8px">${months.map(m=>{const x=b.porMes[m];return `<div style="flex:1;text-align:center" title="${m}: in ${eur(x.entra)}, out ${eur(x.sale)}"><div style="display:flex;gap:2px;align-items:flex-end;height:120px;justify-content:center"><span style="width:40%;background:var(--green);height:${100*x.entra/max}%;border-radius:3px 3px 0 0"></span><span style="width:40%;background:var(--red);height:${100*x.sale/max}%;border-radius:3px 3px 0 0"></span></div><div class="sub">${m.slice(2)}</div></div>`}).join('')}</div><div class="sub"><span class="dot g"></span>money in <span class="dot r" style="margin-left:10px"></span>money out (paid costs)</div>`;
+    const rows = Object.entries(b.porProyecto).map(([n,p])=>({n, c:p.ingresos, pr:p.ingresosSinIva-p.gastos})).sort((a,c)=>c.c-a.c);
+    const mx = Math.max(1,...rows.map(r=>Math.abs(r.pr)));
+    $('#proj tbody').innerHTML = rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${eur(r.c)}</td><td style="color:${r.pr<0?'var(--red)':'inherit'}">${eur(r.pr)}</td><td style="width:35%"><div class="bar"><span style="width:${100*Math.abs(r.pr)/mx}%;background:${r.pr<0?'var(--red)':'var(--green)'}"></span></div></td></tr>`).join('');
+  }
+  let billable = 0, total = 0;
+  if (s.error) { $('#kHours').textContent='!'; $('#kHours').title=s.error; }
+  else if (s.entradas) {
+    const inCycle = e => !now || (e.dia >= now.from && (!now.to || e.dia < now.to));
+    const es = s.entradas.filter(inCycle);
+    const per = {}; es.forEach(e => { const p = per[e.persona] = per[e.persona] || {b:0,t:0,proj:{}}; p.t+=e.h; if(e.facturable){p.b+=e.h; p.proj[e.proyecto]=(p.proj[e.proyecto]||0)+e.h;} });
+    billable = es.filter(e=>e.facturable).reduce((a,e)=>a+e.h,0); total = es.reduce((a,e)=>a+e.h,0);
+    setBig('#kHours', billable.toFixed(0)+' h'); $('#kHours').nextElementSibling.textContent = `billable this cycle, of ${total.toFixed(0)} h tracked`;
+    $('#ppl tbody').innerHTML = Object.entries(per).sort((a,c)=>c[1].b-a[1].b).map(([n,p])=>{const top=Object.entries(p.proj).sort((a,c)=>c[1]-a[1])[0];return `<tr><td>${esc(n)}</td><td><b>${p.b.toFixed(1)} h</b></td><td>${p.t.toFixed(1)} h</td><td class="sub">${top?esc(top[0]):'—'}</td></tr>`}).join('') || '<tr><td colspan="4" class="sub">No hours tracked this cycle yet.</td></tr>';
+  }
+  // Falkon Diamond, company level. Per person = company figure / active members of the bank.
+  if (b.capas) {
+    const n = (b.miembros||[]).length || 1, profit = b.ingresosSinIva - b.gastos;
+    const prog = (v, goal) => `<div class="bar" style="margin-top:6px"><span class="g" style="width:${Math.min(100,100*v/goal)}%"></span></div>`;
+    const set = (id, html) => { const e=$(id); e.classList.remove('pending'); e.innerHTML = html; };
+    set('#dT', `<b>${eur(b.ingresosSinIva/n)}</b> per person (${n} members)${prog(b.ingresosSinIva/n, 1500000)}`);
+    set('#dP', `<b>${eur(profit/n)}</b> per person${prog(profit/n, 600000)}`);
+    const allBill = (s.entradas||[]).filter(e=>e.facturable).reduce((a,e)=>a+e.h,0);
+    set('#dH', allBill ? `<b>${eur(profit/allBill)}</b> profit per billable hour, vs ~€17/h reference (minimum wage + SS)` : 'Needs Sundial hours');
+    set('#dB', profit > 0 ? `<span style="color:var(--green);font-weight:700">Profitable</span>: ${eur(profit)} project profit, no fixed costs set yet` : `<span style="color:var(--red);font-weight:700">Not yet</span>: ${eur(profit)}`);
+    set('#dF', '<span class="sub">No external funding recorded in the bank yet</span>');
+  }
 }
 
 async function load() {
