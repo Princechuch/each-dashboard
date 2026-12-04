@@ -56,9 +56,9 @@
 
   <!-- 1. The company at a glance (general) -->
   <div class="row r3">
-    <div class="card"><h2>Customer visits <span class="tag">Notion</span></h2><div class="big pending" id="kCV">—</div><div class="sub">Post motorolas uploaded, this cycle</div>
+    <div class="card"><h2>Customer visits <span class="tag">Notion</span></h2><div class="big pending" id="kCV">—</div><div class="sub">Post motorolas logged this cycle</div>
       <div class="why">Why: customer contact is the LEINN learning engine; it tells us if each team is out of the building.</div></div>
-    <div class="card"><h2>Revenue <span class="tag">EACH Bank</span></h2><div class="big pending" id="kRev">—</div><div class="sub">Invoiced by the company, excl. VAT</div>
+    <div class="card"><h2>Revenue <span class="tag">EACH Bank</span></h2><div class="big pending" id="kRev">—</div><div class="sub">Collected by the company</div>
       <div class="why">Why: Turnover is the first Diamond indicator (€15,000 per person over 4 years).</div></div>
     <div class="card"><h2>Billable time <span class="tag">Sundial</span></h2><div class="big pending" id="kHours">—</div><div class="sub">Hours tracked on projects, this cycle</div>
       <div class="why">Why: without hours there is no real cost per hour, and the Diamond asks for it.</div></div>
@@ -94,8 +94,8 @@
   <!-- 5b. Projects (project level) -->
   <div class="row r2e">
     <div class="card"><h2>Revenue and profit by project <span class="tag">EACH Bank</span></h2>
-      <table id="proj"><thead><tr><th>Project</th><th>Collected</th><th>Profit</th><th></th></tr></thead><tbody><tr><td class="pending" colspan="4">Connecting…</td></tr></tbody></table>
-      <div class="why">Profit = collected without VAT minus the project's costs. It shows which projects pay for the company and which ones cost money.</div></div>
+      <table id="proj"><thead><tr><th>Project</th><th>Collected</th><th>Profit</th><th>Hours</th><th>Profit / hour</th><th></th></tr></thead><tbody><tr><td class="pending" colspan="6">Connecting…</td></tr></tbody></table>
+      <div class="why">Profit = collected without VAT minus the project's costs (EACH Bank). Hours = all time logged on the project in Sundial. Profit per hour against the team rate (€<span class="rate">13.9</span>/h in Sundial) says which projects really pay for our time.</div></div>
     <div class="card"><h2>Billable hours by person <span class="tag">Sundial</span></h2>
       <table id="ppl"><thead><tr><th>Person</th><th>Billable</th><th>Total</th><th>Top project</th></tr></thead><tbody><tr><td class="pending" colspan="4">Connecting…</td></tr></tbody></table>
       <div class="why">This cycle. Billable hours are the base of the real cost per hour; the gap between total and billable is time we are not charging for.</div></div>
@@ -114,10 +114,11 @@
 
   <!-- 7. Learning (specific, per person) -->
   <div class="row r2e">
-    <div class="card"><h2>Learning points + customer visits: are you on track? <span class="tag">Notion</span></h2><div class="pending">Connecting…</div>
-      <div class="why">Per person, against the cohort checkpoints.</div></div>
-    <div class="card"><h2>Books read by the team lately <span class="tag">Notion</span></h2><div class="pending">Connecting…</div>
-      <div class="why">From each person's Learning Points table.</div></div>
+    <div class="card"><h2>Learning points + customer visits: are you on track? <span class="tag">Notion</span></h2>
+      <table id="learn"><thead><tr><th>Person</th><th>Visits (good)</th><th>This cycle</th><th>Books done</th><th>Book points</th></tr></thead><tbody><tr><td class="pending" colspan="5">Connecting…</td></tr></tbody></table>
+      <div class="why">Per person, from each one's Customer Visits and Learning Points tables. Good = traffic light green. Red figures are below the team median: the person to help first.</div></div>
+    <div class="card"><h2>Books read by the team lately <span class="tag">Notion</span></h2><div id="books" class="pending">Connecting…</div>
+      <div class="why">The last books marked Done in the Learning Points tables, newest first.</div></div>
   </div>
 </main>
 <script>
@@ -155,13 +156,35 @@ function render() {
   }).join('');
 
   renderMoney(now);
+  renderLearning(now);
   $('#fresh').textContent = 'Live data · ' + new Date(D.generado).toLocaleString('en-GB', {dateStyle:'medium', timeStyle:'short'}) + (now ? ` · cycle ${now.cycle} in progress (${now.from} → ${now.to})` : '');
 }
 
 const eur = c => (c/100).toLocaleString('en-GB',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 const setBig = (id, txt) => { const e=$(id); e.textContent=txt; e.classList.remove('pending'); };
+let RATE = 13.9;
+const inTeam = name => { const t = $('#team').value; if (!t) return true; const tm = ((D.fuentes.objetivos||{}).teams||[]).find(x=>x.team===t); const first = String(name||'').trim().split(/\s+/)[0].toLowerCase(); return !!tm && String(tm.members||'').toLowerCase().split(/[;,]\s*/).some(m => m.split(/\s+/)[0] === first || (first==='prince' && m.startsWith('jes')) || (first==='juan' && m.startsWith('juanjo'))); };
+function renderLearning(now) {
+  const n = D.fuentes.notion || {};
+  if (n.error || !n.visitas) { $('#kCV').textContent='!'; $('#kCV').title=n.error||''; return; }
+  const inCycle = f => !now || (f >= now.from && (!now.to || f < now.to));
+  const ok = v => v.p && v.sem !== 'Delete' && v.sem !== 'Red';
+  const vis = n.visitas.filter(v => ok(v) && inTeam(v.p));
+  const cyc = vis.filter(v => inCycle(v.f));
+  setBig('#kCV', String(cyc.length)); $('#kCV').nextElementSibling.textContent = `logged this cycle · ${vis.filter(v=>v.sem==='Good').length} rated good in total`;
+  const per = {}; (n.personas||[]).filter(inTeam).forEach(p => per[p] = {g:0,c:0,b:0,pts:0});
+  vis.forEach(v => { const x = per[v.p]; if (!x) return; if (v.sem==='Good') x.g++; if (inCycle(v.f)) x.c++; });
+  n.libros.filter(l => l.p && l.prog==='Done').forEach(l => { const x = per[l.p]; if (x) { x.b++; x.pts += l.pts; } });
+  const med = a => { const s=[...a].sort((x,y)=>x-y); return s.length ? s[Math.floor(s.length/2)] : 0; };
+  const L = Object.entries(per), mg = med(L.map(e=>e[1].g)), mp = med(L.map(e=>e[1].pts));
+  $('#learn tbody').innerHTML = L.sort((a,c)=>c[1].g-a[1].g).map(([p,x])=>`<tr><td>${esc(p)}</td><td style="color:${x.g<mg?'var(--red)':'inherit'}"><b>${x.g}</b></td><td>${x.c}</td><td>${x.b}</td><td style="color:${x.pts<mp?'var(--red)':'inherit'}">${x.pts}</td></tr>`).join('');
+  const bk = n.libros.filter(l => l.p && l.prog==='Done' && inTeam(l.p)).sort((a,c)=>c.f.localeCompare(a.f)).slice(0,12);
+  $('#books').classList.remove('pending');
+  $('#books').innerHTML = bk.map(l=>`<div class="goal"><div><b>${esc(l.t)}</b><div class="sub">${esc(l.p)} · ${l.f}</div></div><span class="sub">${l.pts} pts</span></div>`).join('') || '<div class="sub">No books yet.</div>';
+}
 function renderMoney(now) {
   const b = D.fuentes.banco || {}, s = D.fuentes.sundial || {};
+  const tr = Object.values(s.tarifas||{}); if (tr.length) RATE = tr.reduce((a,x)=>a+x,0)/tr.length; document.querySelectorAll('.rate').forEach(e=>e.textContent=RATE.toFixed(1));
   const team = $('#team').value;
   if (b.error) { $('#kRev').textContent='!'; $('#kRev').title=b.error; }
   else if (b.capas) {
@@ -172,15 +195,16 @@ function renderMoney(now) {
     const months = Object.keys(b.porMes).filter(Boolean).sort(), max = Math.max(1,...months.map(m=>Math.max(b.porMes[m].entra,b.porMes[m].sale)));
     $('#cash').classList.remove('pending');
     $('#cash').innerHTML = `<div style="display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:8px">${months.map(m=>{const x=b.porMes[m];return `<div style="flex:1;text-align:center" title="${m}: in ${eur(x.entra)}, out ${eur(x.sale)}"><div style="display:flex;gap:2px;align-items:flex-end;height:120px;justify-content:center"><span style="width:40%;background:var(--green);height:${100*x.entra/max}%;border-radius:3px 3px 0 0"></span><span style="width:40%;background:var(--red);height:${100*x.sale/max}%;border-radius:3px 3px 0 0"></span></div><div class="sub">${m.slice(2)}</div></div>`}).join('')}</div><div class="sub"><span class="dot g"></span>money in <span class="dot r" style="margin-left:10px"></span>money out (paid costs)</div>`;
-    const rows = Object.entries(b.porProyecto).map(([n,p])=>({n, c:p.ingresos, pr:p.ingresosSinIva-p.gastos})).sort((a,c)=>c.c-a.c);
+    const hp = {}; (s.entradas||[]).forEach(e => { const key = e.proyecto.toLowerCase().trim(); hp[key] = (hp[key]||0) + e.h; });
+    const rows = Object.entries(b.porProyecto).map(([n,p])=>({n, c:p.ingresos, pr:p.ingresosSinIva-p.gastos, h:hp[n.toLowerCase().trim()]||0})).sort((a,c)=>c.c-a.c);
     const mx = Math.max(1,...rows.map(r=>Math.abs(r.pr)));
-    $('#proj tbody').innerHTML = rows.map(r=>`<tr><td>${esc(r.n)}</td><td>${eur(r.c)}</td><td style="color:${r.pr<0?'var(--red)':'inherit'}">${eur(r.pr)}</td><td style="width:35%"><div class="bar"><span style="width:${100*Math.abs(r.pr)/mx}%;background:${r.pr<0?'var(--red)':'var(--green)'}"></span></div></td></tr>`).join('');
+    $('#proj tbody').innerHTML = rows.map(r=>{const ph = r.h ? r.pr/100/r.h : null; return `<tr><td>${esc(r.n)}</td><td>${eur(r.c)}</td><td style="color:${r.pr<0?'var(--red)':'inherit'}">${eur(r.pr)}</td><td>${r.h?r.h.toFixed(0)+' h':'<span class="sub">not logged</span>'}</td><td style="color:${ph===null?'inherit':ph<RATE?'var(--red)':'var(--green)'}">${ph===null?'—':'€'+ph.toFixed(1)}</td><td style="width:22%"><div class="bar"><span style="width:${100*Math.abs(r.pr)/mx}%;background:${r.pr<0?'var(--red)':'var(--green)'}"></span></div></td></tr>`}).join('');
   }
   let billable = 0, total = 0;
   if (s.error) { $('#kHours').textContent='!'; $('#kHours').title=s.error; }
   else if (s.entradas) {
     const inCycle = e => !now || (e.dia >= now.from && (!now.to || e.dia < now.to));
-    const es = s.entradas.filter(inCycle);
+    const es = s.entradas.filter(inCycle).filter(e => inTeam(e.persona));
     const per = {}; es.forEach(e => { const p = per[e.persona] = per[e.persona] || {b:0,t:0,proj:{}}; p.t+=e.h; if(e.facturable){p.b+=e.h; p.proj[e.proyecto]=(p.proj[e.proyecto]||0)+e.h;} });
     billable = es.filter(e=>e.facturable).reduce((a,e)=>a+e.h,0); total = es.reduce((a,e)=>a+e.h,0);
     setBig('#kHours', billable.toFixed(0)+' h'); $('#kHours').nextElementSibling.textContent = `billable this cycle, of ${total.toFixed(0)} h tracked`;
@@ -194,8 +218,10 @@ function renderMoney(now) {
     set('#dT', `<b>${eur(b.ingresosSinIva/n)}</b> per person (${n} members)${prog(b.ingresosSinIva/n, 1500000)}`);
     set('#dP', `<b>${eur(profit/n)}</b> per person${prog(profit/n, 600000)}`);
     const allBill = (s.entradas||[]).filter(e=>e.facturable).reduce((a,e)=>a+e.h,0);
-    set('#dH', allBill ? `<b>${eur(profit/allBill)}</b> profit per billable hour, vs ~€17/h reference (minimum wage + SS)` : 'Needs Sundial hours');
-    set('#dB', profit > 0 ? `<span style="color:var(--green);font-weight:700">Profitable</span>: ${eur(profit)} project profit, no fixed costs set yet` : `<span style="color:var(--red);font-weight:700">Not yet</span>: ${eur(profit)}`);
+    const allH = (s.entradas||[]).reduce((a,e)=>a+e.h,0), timeCost = Math.round(allH*RATE*100);
+    set('#dH', allH ? `<b>€${(profit/100/allH).toFixed(2)}</b> profit per hour worked (${allH.toFixed(0)} h in Sundial), vs €${RATE.toFixed(1)}/h team rate${prog(profit/100/allH, RATE)}<div class="sub">Only ${allBill.toFixed(0)} h marked billable: €${allBill?(profit/100/allBill).toFixed(0):'—'} per billable hour.</div>` : 'Needs Sundial hours');
+    const be = profit - timeCost;
+    set('#dB', `<span style="color:${be>=0?'var(--green)':'var(--red)'};font-weight:700">${be>=0?'Reached':'Not yet'}</span>: ${eur(profit)} project profit vs ${eur(timeCost)} of our time at €${RATE.toFixed(1)}/h${prog(Math.max(0,profit), timeCost)}`);
     set('#dF', '<span class="sub">No external funding recorded in the bank yet</span>');
   }
 }
