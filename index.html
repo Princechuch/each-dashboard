@@ -115,8 +115,8 @@
   <!-- 7. Learning (specific, per person) -->
   <div class="row r2e">
     <div class="card"><h2>Learning points + customer visits: are you on track? <span class="tag">Notion</span></h2>
-      <table id="learn"><thead><tr><th>Person</th><th>Visits (good)</th><th>This cycle</th><th>Books done</th><th>Book points</th></tr></thead><tbody><tr><td class="pending" colspan="5">Connecting…</td></tr></tbody></table>
-      <div class="why">Per person, from each one's Customer Visits and Learning Points tables. Good = traffic light green. Red figures are below the team median: the person to help first.</div></div>
+      <table id="learn"><thead><tr><th>Person</th><th>Visits logged</th><th>Rated good</th><th>This cycle</th><th>Books done</th><th>Book points</th></tr></thead><tbody><tr><td class="pending" colspan="6">Connecting…</td></tr></tbody></table>
+      <div class="why">Per person, from each one's Customer Visits and Learning Points tables. Rated good = traffic light green (blank when the light is not set yet). Red figures are below the team median: the person to help first.</div></div>
     <div class="card"><h2>Books read by the team lately <span class="tag">Notion</span></h2><div id="books" class="pending">Connecting…</div>
       <div class="why">The last books marked Done in the Learning Points tables, newest first.</div></div>
   </div>
@@ -172,12 +172,12 @@ function renderLearning(now) {
   const vis = n.visitas.filter(v => ok(v) && inTeam(v.p));
   const cyc = vis.filter(v => inCycle(v.f));
   setBig('#kCV', String(cyc.length)); $('#kCV').nextElementSibling.textContent = `logged this cycle · ${vis.filter(v=>v.sem==='Good').length} rated good in total`;
-  const per = {}; (n.personas||[]).filter(inTeam).forEach(p => per[p] = {g:0,c:0,b:0,pts:0});
-  vis.forEach(v => { const x = per[v.p]; if (!x) return; if (v.sem==='Good') x.g++; if (inCycle(v.f)) x.c++; });
+  const per = {}; (n.personas||[]).filter(inTeam).forEach(p => per[p] = {v:0,g:0,c:0,b:0,pts:0});
+  vis.forEach(v => { const x = per[v.p]; if (!x) return; x.v++; if (v.sem==='Good') x.g++; if (inCycle(v.f)) x.c++; });
   n.libros.filter(l => l.p && l.prog==='Done').forEach(l => { const x = per[l.p]; if (x) { x.b++; x.pts += l.pts; } });
   const med = a => { const s=[...a].sort((x,y)=>x-y); return s.length ? s[Math.floor(s.length/2)] : 0; };
-  const L = Object.entries(per), mg = med(L.map(e=>e[1].g)), mp = med(L.map(e=>e[1].pts));
-  $('#learn tbody').innerHTML = L.sort((a,c)=>c[1].g-a[1].g).map(([p,x])=>`<tr><td>${esc(p)}</td><td style="color:${x.g<mg?'var(--red)':'inherit'}"><b>${x.g}</b></td><td>${x.c}</td><td>${x.b}</td><td style="color:${x.pts<mp?'var(--red)':'inherit'}">${x.pts}</td></tr>`).join('');
+  const L = Object.entries(per), mg = med(L.map(e=>e[1].v)), mp = med(L.map(e=>e[1].pts));
+  $('#learn tbody').innerHTML = L.sort((a,c)=>c[1].v-a[1].v).map(([p,x])=>`<tr><td>${esc(p)}</td><td style="color:${x.v<mg?'var(--red)':'inherit'}"><b>${x.v}</b></td><td>${x.g}</td><td>${x.c}</td><td>${x.b}</td><td style="color:${x.pts<mp?'var(--red)':'inherit'}">${x.pts}</td></tr>`).join('');
   const bk = n.libros.filter(l => l.p && l.prog==='Done' && inTeam(l.p)).sort((a,c)=>c.f.localeCompare(a.f)).slice(0,12);
   $('#books').classList.remove('pending');
   $('#books').innerHTML = bk.map(l=>`<div class="goal"><div><b>${esc(l.t)}</b><div class="sub">${esc(l.p)} · ${l.f}</div></div><span class="sub">${l.pts} pts</span></div>`).join('') || '<div class="sub">No books yet.</div>';
