@@ -130,6 +130,8 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycby16VzSsPraxacCdoPy7yUb8YZpO20z7Y-rTzkN59SHrw2kgNuXNNAHL1Yud1RRFL942Q/exec';
 const k = new URLSearchParams(location.hash.slice(1)).get('k') || localStorage.getItem('eachK');
+/* La clave se queda en la dirección: en el iPhone, la app de la pantalla de inicio guarda la dirección abierta y no comparte almacén con Safari (como Entrenos). */
+if (k && !location.hash) history.replaceState(null, '', location.pathname + '#k=' + k);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cardDot = c => `<span class="dot ${c==='green'?'g':c==='yellow'?'y':c==='red'?'r':'n'}"></span>${c ? c : 'archived'}`;
